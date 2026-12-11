@@ -7,11 +7,11 @@
 #
 # Host prerequisites (not in git):
 #   /opt/imap-mcp/config.toml  email-mcp config incl. passwords; owner 1000 (node), mode 0400
+#   /opt/imap-mcp/google.env   GOOGLE_CLIENT_SECRET=...; root, mode 0400
 #
 # Docker Manager "environment" field (.env):
 #   IMAP_MCP_DOMAIN        e.g. imap-mcp.epicminds.co
 #   GOOGLE_CLIENT_ID       OAuth client for sign-in (redirect: https://<domain>/.auth/google/callback)
-#   GOOGLE_CLIENT_SECRET
 #   GOOGLE_ALLOWED_USERS   comma-separated Google accounts allowed to sign in
 services:
   imap-mcp:
@@ -19,10 +19,11 @@ services:
     container_name: imap-mcp
     restart: unless-stopped
     entrypoint: ["/usr/bin/tini", "--", "/usr/local/bin/vps-entrypoint.sh"]
+    env_file:
+      - /opt/imap-mcp/google.env
     environment:
       EXTERNAL_URL: https://${IMAP_MCP_DOMAIN:?set IMAP_MCP_DOMAIN}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET}
       GOOGLE_ALLOWED_USERS: ${GOOGLE_ALLOWED_USERS:?set GOOGLE_ALLOWED_USERS}
       PORT: "8080"
       XDG_CONFIG_HOME: /data/xdg/config
