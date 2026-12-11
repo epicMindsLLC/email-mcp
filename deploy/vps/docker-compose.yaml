@@ -1,0 +1,50 @@
+# email-mcp (IMAP) on the Epic Minds Hostinger VPS, run by Docker Manager as project `imap-mcp`.
+#
+# Image: ghcr.io/epicmindsllc/email-mcp:vps, built by .github/workflows/vps-image.yml from
+# deploy/cloudrun/Dockerfile. Sits behind the VPS's Traefik (external network traefik_public).
+# Moved off Cloud Run because Cloud Run's shared egress IPs were intermittently unable to
+# reach the mail server; the VPS has one fixed IP and stays warm.
+#
+# Host prerequisites (not in git):
+#   /opt/imap-mcp/config.toml  email-mcp config incl. passwords; owner 1000 (node), mode 0400
+#
+# Docker Manager "environment" field (.env):
+#   IMAP_MCP_DOMAIN        e.g. imap-mcp.epicminds.co
+#   GOOGLE_CLIENT_ID       OAuth client for sign-in (redirect: https://<domain>/.auth/google/callback)
+#   GOOGLE_CLIENT_SECRET
+#   GOOGLE_ALLOWED_USERS   comma-separated Google accounts allowed to sign in
+services:
+  imap-mcp:
+    image: ghcr.io/epicmindsllc/email-mcp:vps
+    container_name: imap-mcp
+    restart: unless-stopped
+    entrypoint: ["/usr/bin/tini", "--", "/usr/local/bin/vps-entrypoint.sh"]
+    environment:
+      EXTERNAL_URL: https://${IMAP_MCP_DOMAIN:?set IMAP_MCP_DOMAIN}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET}
+      GOOGLE_ALLOWED_USERS: ${GOOGLE_ALLOWED_USERS:?set GOOGLE_ALLOWED_USERS}
+      PORT: "8080"
+      XDG_CONFIG_HOME: /data/xdg/config
+      XDG_STATE_HOME: /data/xdg/state
+      XDG_CACHE_HOME: /data/xdg/cache
+      XDG_DATA_HOME: /data/xdg/data
+    volumes:
+      - imap-mcp-data:/data
+      - /opt/imap-mcp/config.toml:/config/config.toml:ro
+    networks:
+      - traefik_public
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik_public
+      - traefik.http.routers.imap-mcp.rule=Host(`${IMAP_MCP_DOMAIN}`)
+      - traefik.http.routers.imap-mcp.entrypoints=websecure
+      - traefik.http.routers.imap-mcp.tls.certresolver=letsencrypt
+      - traefik.http.services.imap-mcp.loadbalancer.server.port=8080
+
+volumes:
+  imap-mcp-data:
+
+networks:
+  traefik_public:
+    external: true

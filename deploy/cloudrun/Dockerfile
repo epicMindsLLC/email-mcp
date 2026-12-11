@@ -33,7 +33,11 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=proxy /mcp-auth-proxy /usr/local/bin/mcp-auth-proxy
 COPY deploy/cloudrun/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod 0755 /usr/local/bin/entrypoint.sh
+# Same image runs on the Epic Minds VPS with a different entrypoint (deploy/vps/).
+# /data is the VPS volume; it must belong to the runtime user before the volume is created.
+COPY deploy/vps/entrypoint.sh /usr/local/bin/vps-entrypoint.sh
+RUN chmod 0755 /usr/local/bin/entrypoint.sh /usr/local/bin/vps-entrypoint.sh \
+ && mkdir -p /data && chown node:node /data && chmod 0700 /data
 
 # Only /tmp is writable on Cloud Run. Config is copied in from the mounted secret;
 # state and cache are scratch space that lives as long as the instance.
