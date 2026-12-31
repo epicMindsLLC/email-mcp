@@ -18,7 +18,9 @@ mkdir -p "$CONFIG_DIR" "$XDG_STATE_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$DA
 
 # The host file is the source of truth; copy it to a writable place on every start
 # (the server may rewrite its own copy, e.g. refreshed OAuth tokens).
-cp /config/config.toml "$CONFIG_DIR/config.toml"
+# install, not cp: the host file is 0400, and cp would carry that mode over and then
+# fail to overwrite its own read-only copy on the next start.
+install -m 600 /config/config.toml "$CONFIG_DIR/config.toml"
 [ -s "$CONFIG_DIR/config.toml" ] || { echo "[entrypoint] email-mcp config missing"; exit 1; }
 
 exec mcp-auth-proxy \
